@@ -1,7 +1,7 @@
 let allData = [];
 let visibleLimit = 50;
 let onlyFav = false;
-let favorites = new Set(JSON.parse(localStorage.getItem("sscasn_geo_favs") || "[]"));
+let favorites = new Set(JSON.parse(localStorage.getItem("sscasn_admpub_favs") || "[]"));
 let compareList = [];
 let chartInstansiInstance = null;
 let chartGajiInstance = null;
@@ -117,7 +117,7 @@ function toggleFavorite(event, uid) {
   event.stopPropagation();
   if (favorites.has(uid)) favorites.delete(uid);
   else favorites.add(uid);
-  localStorage.setItem("sscasn_geo_favs", JSON.stringify([...favorites]));
+  localStorage.setItem("sscasn_admpub_favs", JSON.stringify([...favorites]));
   document.getElementById("favCount").innerText = favorites.size;
   render(false);
 }
@@ -200,7 +200,7 @@ function openCompareModal() {
           ${items.map(i => `
             <td class="p-3">
               ${i.jumlahJurusan === 1
-                ? '<span class="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-bold">Geografi Murni (1 Jurusan)</span>'
+                ? '<span class="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-bold">Adm. Publik Murni (1 Jurusan)</span>'
                 : `<span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded">Gabungan ${i.jumlahJurusan} Jurusan</span>`}
             </td>
           `).join("")}
@@ -288,7 +288,7 @@ function render(resetLimit = true) {
     const safeUid = item.uid.replace(/'/g, "\\'");
 
     const badgeJurusan = item.jumlahJurusan === 1
-      ? `<span class="bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded font-semibold">Geografi Murni</span>`
+      ? `<span class="bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded font-semibold">Adm. Publik Murni</span>`
       : `<span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded">Gabungan ${item.jumlahJurusan} Jurusan</span>`;
 
     const badgeSyarat = item.hasToefl
@@ -692,7 +692,7 @@ function exportCSV() {
   const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = onlyFav ? "formasi_cpns_geografi_favorit.csv" : "formasi_cpns_geografi_filtered.csv";
+  a.download = onlyFav ? "formasi_cpns_adm_publik_favorit.csv" : "formasi_cpns_adm_publik_filtered.csv";
   a.click();
 }
 
@@ -717,4 +717,24 @@ fetch("data_formasi.json")
   })
   .catch(() => {
     document.getElementById("statsBadge").innerText = "Gagal memuat data_formasi.json";
+  });
+
+fetch("https://api.github.com/repos/masdhantoGIS/cpns-2026-formasi-administrasi-publik/commits?path=data_formasi.json&page=1&per_page=1")
+  .then(res => res.json())
+  .then(commits => {
+    const badge = document.getElementById("lastUpdateBadge");
+    if (Array.isArray(commits) && commits[0]?.commit?.committer?.date) {
+      const tgl = new Date(commits[0].commit.committer.date);
+      const formatID = tgl.toLocaleDateString("id-ID", {
+        day: "numeric", month: "short", year: "numeric",
+        hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta"
+      });
+      badge.innerText = `🕒 Update: ${formatID} WIB`;
+    } else {
+      badge.innerText = "🕒 Data Tersinkron";
+    }
+  })
+  .catch(() => {
+    const badge = document.getElementById("lastUpdateBadge");
+    if (badge) badge.innerText = "🕒 Data Tersinkron";
   });
